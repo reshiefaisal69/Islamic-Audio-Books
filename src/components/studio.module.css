@@ -1,0 +1,656 @@
+/* ---------- Masthead ---------- */
+
+.masthead {
+  position: relative;
+  background-color: var(--lapis-deep);
+  color: var(--vellum-raised);
+  padding: var(--space-7) var(--space-5) calc(var(--space-7) + 2.5rem);
+  isolation: isolate;
+}
+
+/* A girih field of eight-pointed stars, kept faint so it reads as texture. */
+.masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><g fill='none' stroke='%23c9a24a' stroke-width='1'><polygon points='48.0,18.0 56.8,26.8 69.2,26.8 69.2,39.2 78.0,48.0 69.2,56.8 69.2,69.2 56.8,69.2 48.0,78.0 39.2,69.2 26.8,69.2 26.8,56.8 18.0,48.0 26.8,39.2 26.8,26.8 39.2,26.8'/><polygon points='0.0,-30.0 8.8,-21.2 21.2,-21.2 21.2,-8.8 30.0,0.0 21.2,8.8 21.2,21.2 8.8,21.2 0.0,30.0 -8.8,21.2 -21.2,21.2 -21.2,8.8 -30.0,0.0 -21.2,-8.8 -21.2,-21.2 -8.8,-21.2'/><polygon points='96.0,-30.0 104.8,-21.2 117.2,-21.2 117.2,-8.8 126.0,0.0 117.2,8.8 117.2,21.2 104.8,21.2 96.0,30.0 87.2,21.2 74.8,21.2 74.8,8.8 66.0,0.0 74.8,-8.8 74.8,-21.2 87.2,-21.2'/><polygon points='0.0,66.0 8.8,74.8 21.2,74.8 21.2,87.2 30.0,96.0 21.2,104.8 21.2,117.2 8.8,117.2 0.0,126.0 -8.8,117.2 -21.2,117.2 -21.2,104.8 -30.0,96.0 -21.2,87.2 -21.2,74.8 -8.8,74.8'/><polygon points='96.0,66.0 104.8,74.8 117.2,74.8 117.2,87.2 126.0,96.0 117.2,104.8 117.2,117.2 104.8,117.2 96.0,126.0 87.2,117.2 74.8,117.2 74.8,104.8 66.0,96.0 74.8,87.2 74.8,74.8 87.2,74.8'/><rect x='35.5' y='35.5' width='25' height='25' transform='rotate(45 48 48)'/></g></svg>");
+  background-size: 96px 96px;
+  opacity: 0.16;
+}
+
+.mastheadInner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-6);
+  row-gap: var(--space-2);
+}
+
+.wordmarkUrdu {
+  font-family: var(--font-urdu-display);
+  font-size: clamp(2.6rem, 6vw, 4rem);
+  line-height: 1.5;
+  color: var(--gold-pale);
+}
+
+.wordmark {
+  font-size: var(--step-3);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.tagline {
+  margin-top: var(--space-1);
+  color: var(--gold-pale);
+  font-style: italic;
+  max-width: 52ch;
+}
+
+/* ---------- Folio: the framed working page ---------- */
+
+.main {
+  max-width: 1120px;
+  margin: -2.5rem auto 0;
+  padding: 0 var(--space-4) var(--space-7);
+  position: relative;
+}
+
+/* A double gold rule, like the jadwal frame around a manuscript text block. */
+.folio {
+  background: var(--vellum-raised);
+  border: 1px solid var(--gold);
+  outline: 1px solid var(--gold-leaf);
+  outline-offset: 5px;
+  border-radius: var(--radius-frame);
+  box-shadow: 0 18px 40px -28px rgb(19 38 74 / 0.45);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 880px) {
+  .steps {
+    grid-template-columns: 1.15fr 1fr;
+  }
+  .steps > .step + .step {
+    border-left: 1px solid var(--rule);
+  }
+}
+
+.step {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.steps > .step + .step {
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 880px) {
+  .steps > .step + .step {
+    border-top: 0;
+  }
+}
+
+.stepTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--step-2);
+  font-weight: 500;
+  color: var(--lapis-deep);
+}
+
+.stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  box-shadow: inset 0 0 0 3px var(--vellum-raised), inset 0 0 0 4px var(--gold-pale);
+  font-size: var(--step-0);
+  font-weight: 600;
+  color: var(--gold);
+  flex: none;
+}
+
+/* ---------- Fields ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fieldLabel {
+  font-weight: 500;
+  color: var(--ink);
+  padding: 0;
+}
+
+.fieldHint {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  max-width: 60ch;
+}
+
+.input,
+.select,
+.textarea,
+.inputNumber {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  padding: 0.6rem 0.75rem;
+  min-height: 2.75rem;
+}
+
+.input,
+.select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--lapis) 50%),
+    linear-gradient(135deg, var(--lapis) 50%, transparent 50%);
+  background-position: calc(100% - 1.15rem) 1.15rem, calc(100% - 0.8rem) 1.15rem;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+
+.textarea {
+  width: 100%;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.inputNumber {
+  width: 5.5rem;
+  margin-left: var(--space-2);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover,
+.inputNumber:hover {
+  border-color: var(--ink-soft);
+}
+
+.inlineForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.inlineRow {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+/* ---------- Buttons ---------- */
+
+.buttonPrimary,
+.buttonSecondary,
+.buttonQuiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+
+.buttonPrimary {
+  background: var(--lapis);
+  color: var(--vellum-raised);
+  border: 1px solid var(--lapis-deep);
+  padding-inline: 1.6rem;
+  font-size: var(--step-1);
+}
+
+.buttonPrimary:hover {
+  background: var(--lapis-deep);
+}
+
+.buttonSecondary {
+  background: transparent;
+  color: var(--lapis);
+  border: 1px solid var(--lapis);
+}
+
+.buttonSecondary:hover {
+  background: var(--lapis-wash);
+}
+
+.buttonQuiet {
+  background: none;
+  border: 0;
+  color: var(--lapis);
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--gold-leaf);
+}
+
+.buttonPrimary:disabled,
+.buttonSecondary:disabled,
+.buttonQuiet:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.linkButton {
+  background: none;
+  border: 0;
+  padding: 0 0.25em;
+  color: var(--lapis);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--gold-leaf);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* ---------- Book step ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab {
+  background: none;
+  border: 0;
+  padding: var(--space-2) 0;
+  margin-bottom: -1px;
+  color: var(--ink-soft);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--lapis-deep);
+  border-bottom-color: var(--gold);
+  font-weight: 500;
+}
+
+.tabPanel {
+  padding-top: var(--space-5);
+}
+
+.dropZone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 13rem;
+  padding: var(--space-6);
+  text-align: center;
+  border: 1px solid var(--rule);
+  outline: 1px solid var(--rule);
+  outline-offset: -7px;
+  border-radius: var(--radius-frame);
+  background: var(--vellum);
+  cursor: pointer;
+  transition: background-color 120ms, outline-color 120ms;
+}
+
+.dropZone:hover,
+.dropZone[data-dragging] {
+  background: var(--lapis-wash);
+  outline-color: var(--gold-leaf);
+}
+
+.dropZone:focus-within {
+  box-shadow: var(--focus);
+}
+
+.dropTitle {
+  font-size: var(--step-1);
+  color: var(--lapis-deep);
+}
+
+.dropHint {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.busy {
+  color: var(--ink-soft);
+  font-style: italic;
+  min-height: 1.6em;
+}
+
+.error {
+  color: var(--madder);
+  border-left: 3px solid var(--madder);
+  padding-left: var(--space-3);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.summaryHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.bookTitle {
+  font-size: var(--step-2);
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.bookTitle:dir(rtl) {
+  font-family: var(--font-urdu);
+  line-height: 2.1;
+}
+
+.bookMeta {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.bookMeta a {
+  color: var(--lapis);
+}
+
+.notice {
+  background: var(--gold-pale);
+  border-left: 3px solid var(--gold);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.range {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.range legend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.preview {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.previewText {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: var(--space-4);
+  background: var(--vellum);
+  border-radius: var(--radius-control);
+  white-space: pre-line;
+  max-width: 68ch;
+}
+
+.previewText:lang(ur) {
+  font-size: var(--step-1);
+  line-height: 2.4;
+}
+
+/* ---------- Narration step ---------- */
+
+.segmented {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.segmented legend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.segment {
+  position: relative;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: #fff;
+}
+
+.segment input:checked + span {
+  border-color: var(--lapis);
+  background: var(--lapis-wash);
+  color: var(--lapis-deep);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+
+.segment input:focus-visible + span {
+  box-shadow: var(--focus);
+}
+
+.segment input:disabled + span {
+  opacity: 0.5;
+}
+
+.segment span.segmentUrdu {
+  font-family: var(--font-urdu);
+  font-size: var(--step-0);
+  line-height: 1;
+  padding-top: 0.2rem;
+}
+
+.createRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Listen ---------- */
+
+.listen {
+  border-top: 1px solid var(--gold);
+  box-shadow: inset 0 4px 0 var(--vellum-raised), inset 0 5px 0 var(--gold-leaf);
+  padding: var(--space-6);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  justify-items: center;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .listen {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    text-align: left;
+    align-items: center;
+  }
+}
+
+.listenBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: inherit;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .listenBody {
+    align-items: flex-start;
+  }
+}
+
+.listenStatus {
+  font-size: var(--step-1);
+  color: var(--ink);
+}
+
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+}
+
+.audio {
+  flex: 1;
+  min-width: 260px;
+  max-width: 520px;
+}
+
+/* The medallion: the one bold element. Its gold stroke traces progress. */
+.medallion {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  flex: none;
+}
+
+.medallion svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.medallionTrack {
+  fill: var(--vellum);
+  stroke: var(--rule);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.medallionFill {
+  fill: none;
+  stroke: var(--gold-leaf);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke-dasharray 400ms ease-out;
+}
+
+.rosette ellipse {
+  fill: var(--lapis-wash);
+  stroke: var(--lapis);
+  stroke-width: 0.75;
+}
+
+.rosette {
+  transform-origin: 100px 100px;
+}
+
+.medallion[data-state="idle"] .medallionFill {
+  visibility: hidden;
+}
+
+.medallion[data-state="running"] .rosette {
+  animation: turn 40s linear infinite;
+}
+
+.medallion[data-state="done"] .medallionTrack {
+  fill: var(--gold-pale);
+}
+
+.medallion[data-state="done"] .rosette ellipse {
+  fill: var(--lapis);
+  stroke: var(--gold-leaf);
+}
+
+.medallion[data-state="error"] .medallionFill {
+  stroke: var(--madder);
+}
+
+.medallionCore {
+  fill: var(--vellum-raised);
+  stroke: var(--gold);
+  stroke-width: 1;
+}
+
+.medallionValue {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--lapis-deep);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin-top: var(--space-6);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .masthead {
+    padding-top: var(--space-6);
+  }
+  .step,
+  .listen {
+    padding: var(--space-5);
+  }
+}
