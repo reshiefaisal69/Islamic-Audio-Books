@@ -34,8 +34,17 @@ Leave `TTS_PROVIDER` empty to pick automatically: Azure if its key is set, then 
 
 - **PDF upload:** read in the browser, so the file is never uploaded. You can narrate a page range.
 - **archive.org link:** the server fetches the item. archive.org has already run OCR on most scanned books, so the app uses that text (`*_djvu.txt`) first, then a PDF. Books that are only available to borrow can't be downloaded.
-- **Scanned or garbled PDFs:** the app says so and offers OCR (Tesseract, run in the browser). English OCR is reliable on clean scans. Urdu OCR works on clear printed text but makes mistakes on dense Nastaliq calligraphy, so check the preview before narrating.
-- **Urdu PDFs made with InPage** often store text in an old font encoding that comes out as symbols; the app detects this and offers OCR instead.
+- **Urdu PDFs made with InPage or old Nastaliq fonts** store letters as symbols (`ZzgQ„Šk…`). The app detects this, blocks narration and offers OCR. The same check runs on archive.org's text, and for those items the app downloads the item's PDF to OCR it.
+- **Scanned PDFs:** the app offers OCR. You choose the book's language on the OCR button.
+
+### OCR quality
+
+| `GOOGLE_VISION_API_KEY` | OCR | Urdu Nastaliq | Cost |
+|---|---|---|---|
+| empty (default) | Tesseract, in the browser | Readable but with mistakes: in a test page about 1 word in 5 had a misplaced space or wrong letter | free |
+| set | Google Cloud Vision, through `/api/ocr` | Much better on Nastaliq | first 1,000 pages a month free, then $1.50 per 1,000 |
+
+Enable the Cloud Vision API on the Google Cloud project for that key. It can be the same key as `GOOGLE_TTS_API_KEY`.
 
 ## Before you deploy publicly
 

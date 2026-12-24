@@ -12,7 +12,48 @@ export interface OcrProgress {
   total: number;
 }
 
+export type OcrEngine = "browser" | "google-vision";
+
 export async function ocrPages(
+  pdf: PDFDocumentProxy,
+  pageNumbers: number[],
+  language: Language,
+  onProgress: (p: OcrProgress) => void,
+  engine: OcrEngine = "browser",
+): Promise<Map<number, string>> {
+  return engine === "google-vision"
+    ? cloudOcr(pdf, pageNumbers, language, onProgress)
+    : browserOcr(pdf, pageNumbers, language, onProgress);
+}
+
+/** Sends each page image to /api/ocr (Google Cloud Vision). */
+async function cloudOcr(
+  pdf: PDFDocumentProxy,
+  pageNumbers: number[],
+  language: Language,
+  onProgress: (p: OcrProgress) => void,
+): Promise<Map<number, string>> {
+  const results = new Map<number, string>();
+  for (const [i, n] of pageNumbers.entries()) {
+    onProgress({ page: n, done: i, total: pageNumbers.length });
+    const canvas = await renderPage(pdf, n, 2.5);
+    const image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+    canvas.width = canvas.height = 0;
+    const res = await fetch("/api/ocr", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image, language }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+    if (!res.ok) throw new Error(body.error ?? `cloud OCR returned ${res.status}`);
+    results.set(n, body.text ?? "");
+  }
+  onProgress({ page: pageNumbers.at(-1) ?? 0, done: results.size, total: pageNumbers.length });
+  return results;
+}
+
+/** Runs Tesseract in the browser. */
+async function browserOcr(
   pdf: PDFDocumentProxy,
   pageNumbers: number[],
   language: Language,
