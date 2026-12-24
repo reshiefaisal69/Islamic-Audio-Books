@@ -9,3 +9,5 @@ next-env.d.ts
 .env.*.local
 .DS_Store
 public/ocr/
+data/
+.vercel/
