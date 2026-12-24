@@ -1,0 +1,115 @@
+/* Design tokens. Lapis and leaf gold come from illuminated Qur'an and manuscript
+   pages; the page colour is a cool stone-vellum rather than a warm cream. */
+:root {
+  --lapis: #1f3a6b;
+  --lapis-deep: #13264a;
+  --lapis-wash: #e3e8f2;
+  --gold: #a87b22;
+  --gold-leaf: #c9a24a;
+  --gold-pale: #efe2bd;
+  --vellum: #ebe8e1;
+  --vellum-raised: #f6f4ef;
+  --ink: #1b1f2b;
+  --ink-soft: #4a5063;
+  --rule: #cfc8b8;
+  --verdigris: #2e6b62;
+  --madder: #9e3b2f;
+
+  --font-latin: "Spectral", "Iowan Old Style", Georgia, serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+  --font-urdu-display: "Gulzar", "Noto Nastaliq Urdu", serif;
+
+  /* Type scale, ratio 1.25 from a 17px body. */
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5625rem;
+  --step-3: 1.95rem;
+  --step-4: 2.44rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-control: 6px;
+  --radius-frame: 2px;
+  --focus: 0 0 0 3px var(--vellum-raised), 0 0 0 5px var(--gold);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--vellum);
+  color: var(--ink);
+  font-family: var(--font-latin);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  font-feature-settings: "kern", "liga", "onum";
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+[lang="ur"],
+.urdu {
+  font-family: var(--font-urdu);
+  line-height: 2.25;
+  font-feature-settings: normal;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

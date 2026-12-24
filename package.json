@@ -1,0 +1,43 @@
+{
+  "name": "islamic-audio-books",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn a book into a narrated audiobook in English or Urdu.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "postinstall": "node _tools/copy-ocr-assets.mjs",
+    "predev": "node _tools/copy-ocr-assets.mjs",
+    "prebuild": "node _tools/copy-ocr-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:links": "python3 -I _tools/links.py"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/gulzar": "^5.3.1",
+    "@fontsource/noto-nastaliq-urdu": "^5.3.1",
+    "@fontsource/spectral": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/urd": "^1.0.0",
+    "msedge-tts": "^2.1.1",
+    "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "tesseract.js": "^7.0.0",
+    "unpdf": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
