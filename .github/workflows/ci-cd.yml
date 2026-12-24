@@ -26,7 +26,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # This repository stores commits as SHA-256, which actions/checkout can't fetch
+      # into its SHA-1 working copy, so check out with plain git instead.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --depth=1 origin "$REF"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format='Checked out %H'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,8 +76,20 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      # This repository stores commits as SHA-256, which actions/checkout can't fetch
+      # into its SHA-1 working copy, so check out with plain git instead.
+      - name: Check out
         if: steps.guard.outputs.ready == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --depth=1 origin "$REF"
+          git checkout --quiet --detach FETCH_HEAD
+          git log -1 --format='Checked out %H'
       - uses: actions/setup-node@v4
         if: steps.guard.outputs.ready == 'true'
         with:
