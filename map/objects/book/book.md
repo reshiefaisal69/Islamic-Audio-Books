@@ -14,7 +14,8 @@ single pages. Pasted text and archive.org plain text are one or more "pages" too
 ## Shape
 
 - `title`, `source` (`upload` | `archive` | `paste`), `pages: string[]`, `language` (`en` | `ur`), optional `sourceUrl`.
-- `TextQuality` (`good` | `scanned` | `garbled`) is computed by `assessQuality(pages)`, never stored on the book.
+- `TextQuality` (`good` | `scanned` | `garbled`) is computed by `assessQuality(pages, expectedLanguage)` for the selected page range, never stored on the book. A page is `garbled` when it should be Urdu but under 60% of its letters are Arabic script, or when its Latin text is full of legacy-font symbols (InPage, Jameel Noori) or isn't made of ordinary words. More than a quarter of garbled pages makes the book `garbled`.
+- `guessLanguage` assumes Urdu for garbled text, since legacy-font PDFs are almost always Urdu.
 - `cleanPage` normalises text (NFKC folds Arabic presentation forms), drops bare page numbers, rejoins hyphenated English words.
 
 ## Connected to

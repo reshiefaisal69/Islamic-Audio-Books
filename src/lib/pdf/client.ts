@@ -11,9 +11,45 @@ function pdfjs() {
   return lib;
 }
 
-export async function openPdf(file: File): Promise<PDFDocumentProxy> {
+export async function openPdf(source: File | Uint8Array): Promise<PDFDocumentProxy> {
   const { getDocument } = await pdfjs();
-  return getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const data = source instanceof Uint8Array ? source : new Uint8Array(await source.arrayBuffer());
+  return getDocument({ data }).promise;
+}
+
+/**
+ * Downloads an archive.org PDF for OCR: straight from archive.org when the browser
+ * may, otherwise through this app's server.
+ */
+export async function downloadArchivePdf(
+  pdf: { url: string; proxyUrl: string },
+  onProgress?: (loadedBytes: number) => void,
+): Promise<Uint8Array> {
+  const read = async (res: Response) => {
+    if (!res.ok || !res.body) throw new Error(`download failed (${res.status})`);
+    const reader = res.body.getReader();
+    const parts: Uint8Array[] = [];
+    let loaded = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      loaded += value.length;
+      onProgress?.(loaded);
+    }
+    const out = new Uint8Array(loaded);
+    let offset = 0;
+    for (const p of parts) {
+      out.set(p, offset);
+      offset += p.length;
+    }
+    return out;
+  };
+  try {
+    return await read(await fetch(pdf.url, { mode: "cors" }));
+  } catch {
+    return read(await fetch(pdf.proxyUrl));
+  }
 }
 
 /** The text layer of every page, in order. Scanned pages come back empty. */
@@ -38,7 +74,7 @@ export async function readTextLayer(
 }
 
 /** Draws one page onto a canvas, large enough for OCR to read small print. */
-export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scale = 2.2): Promise<HTMLCanvasElement> {
+export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scale = 3): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement("canvas");

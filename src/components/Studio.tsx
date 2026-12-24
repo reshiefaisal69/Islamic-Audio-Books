@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { assessQuality, cleanPage, countChars } from "@/lib/book/clean";
-import type { Book, TextQuality } from "@/lib/book/types";
+import { assessQuality, cleanPage, countChars, guessLanguage } from "@/lib/book/clean";
+import type { Book } from "@/lib/book/types";
 import { audioFileName, joinMp3 } from "@/lib/audio/mp3";
 import { synthesizeBook, synthesizeChunk } from "@/lib/audio/synthesize-book";
 import { chunkText } from "@/lib/text/chunk";
@@ -15,10 +15,17 @@ import { Masthead } from "./Masthead";
 import { NarrationStep, type NarratorOption } from "./NarrationStep";
 import styles from "./studio.module.css";
 
+interface ArchivePdf {
+  url: string;
+  proxyUrl: string;
+  sizeBytes: number;
+}
+
 interface Catalog {
   provider: { id: string; label: string };
   narrators: NarratorOption[];
   maxChunkChars: Record<Language, number>;
+  ocr: "browser" | "google-vision";
 }
 
 const SAMPLE: Record<Language, string> = {
@@ -34,7 +41,7 @@ export function Studio() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [book, setBook] = useState<Book | null>(null);
-  const [quality, setQuality] = useState<TextQuality | null>(null);
+  const [archivePdf, setArchivePdf] = useState<ArchivePdf | null>(null);
   const [range, setRange] = useState({ from: 1, to: 1 });
   const [bookBusy, setBookBusy] = useState<string | null>(null);
   const [bookError, setBookError] = useState<string | null>(null);
@@ -71,9 +78,9 @@ export function Studio() {
   // Free the previous audiobook's memory when a new one replaces it.
   useEffect(() => () => void (job.state === "done" && URL.revokeObjectURL(job.url)), [job]);
 
-  const loadBook = useCallback((next: Book, q: TextQuality) => {
+  const loadBook = useCallback((next: Book, archive: ArchivePdf | null = null) => {
     setBook(next);
-    setQuality(q);
+    setArchivePdf(archive);
     setRange({ from: 1, to: next.pages.length });
     setLanguage(next.language);
     setJob({ state: "idle" });
@@ -87,7 +94,7 @@ export function Studio() {
         if (file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt")) {
           const text = cleanPage(await file.text());
           pdf.current = null;
-          loadBook({ title, source: "upload", pages: [text], language: detectLanguage(text) }, assessQuality([text]));
+          loadBook({ title, source: "upload", pages: [text], language: guessLanguage([text], detectLanguage(text)) });
           return;
         }
         if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
@@ -100,7 +107,7 @@ export function Studio() {
         const raw = await readTextLayer(doc, (done, total) => setBookBusy(`Reading page ${done} of ${total}…`));
         const pages = raw.map(cleanPage);
         pdf.current = doc;
-        loadBook({ title, source: "upload", pages, language: detectLanguage(pages.join("\n")) }, assessQuality(pages));
+        loadBook({ title, source: "upload", pages, language: guessLanguage(pages, detectLanguage(pages.join("\n"))) });
       } catch (e) {
         setBookError(`This PDF could not be opened: ${messageOf(e)}`);
       } finally {
@@ -123,7 +130,7 @@ export function Studio() {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error ?? `archive.org request failed (${res.status}).`);
         pdf.current = null;
-        loadBook(body.book as Book, body.quality as TextQuality);
+        loadBook(body.book as Book, (body.pdf as ArchivePdf | null) ?? null);
       } catch (e) {
         setBookError(messageOf(e));
       } finally {
@@ -137,34 +144,58 @@ export function Studio() {
     (raw: string) => {
       const text = cleanPage(raw);
       pdf.current = null;
-      loadBook({ title: "Pasted text", source: "paste", pages: [text], language: detectLanguage(text) }, "good");
+      loadBook({ title: "Pasted text", source: "paste", pages: [text], language: detectLanguage(text) });
     },
     [loadBook],
   );
 
-  const onOcr = useCallback(async () => {
-    if (!book || !pdf.current) return;
+  const onOcr = useCallback(async (ocrLanguage: Language) => {
+    if (!book) return;
     setBookError(null);
-    setBookBusy("Getting the OCR reader ready…");
+    setLanguage(ocrLanguage);
     try {
+      let pages = book.pages;
+      let { from, to } = range;
+      if (!pdf.current) {
+        if (!archivePdf) return;
+        setBookBusy("Downloading the PDF from archive.org…");
+        const { downloadArchivePdf, openPdf } = await import("@/lib/pdf/client");
+        const bytes = await downloadArchivePdf(archivePdf, (loaded) =>
+          setBookBusy(`Downloading the PDF from archive.org (${(loaded / 1048576).toFixed(1)} MB)…`),
+        );
+        pdf.current = await openPdf(bytes);
+        // The PDF's pages replace archive.org's unusable text.
+        const total = pdf.current.numPages;
+        pages = Array.from({ length: total }, () => "");
+        from = Math.min(from, total);
+        to = Math.min(to, total);
+        setRange({ from, to });
+      }
+      setBookBusy("Getting the OCR reader ready…");
       const { ocrPages } = await import("@/lib/ocr/client");
-      const numbers = Array.from({ length: range.to - range.from + 1 }, (_, i) => range.from + i);
-      const results = await ocrPages(pdf.current, numbers, language, ({ page, done, total }) =>
+      const numbers = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+      const results = await ocrPages(pdf.current, numbers, ocrLanguage, ({ page, done, total }) =>
         setBookBusy(done < total ? `Reading page ${page} with OCR (${done + 1} of ${total})…` : "Finishing OCR…"),
+        catalog?.ocr ?? "browser",
       );
-      const pages = book.pages.map((p, i) => (results.has(i + 1) ? cleanPage(results.get(i + 1)!) : p));
-      setBook({ ...book, pages, language });
-      setQuality(assessQuality(pages.slice(range.from - 1, range.to)));
+      const updated = pages.map((p, i) => (results.has(i + 1) ? cleanPage(results.get(i + 1)!) : p));
+      setBook({ ...book, pages: updated, language: ocrLanguage });
     } catch (e) {
       setBookError(`OCR stopped: ${messageOf(e)}`);
     } finally {
       setBookBusy(null);
     }
-  }, [book, range, language]);
+  }, [book, range, archivePdf, catalog]);
 
   const selectedText = useMemo(
     () => (book ? book.pages.slice(range.from - 1, range.to).join("\n\n").trim() : ""),
     [book, range],
+  );
+
+  // Judged against the chosen language, so Urdu that isn't in Urdu letters is caught.
+  const quality = useMemo(
+    () => (book ? assessQuality(book.pages.slice(range.from - 1, range.to), language) : null),
+    [book, range, language],
   );
 
   const chunks = useMemo(
@@ -233,7 +264,8 @@ export function Studio() {
               quality={quality}
               busy={bookBusy}
               error={bookError}
-              canOcr={!!pdf.current}
+              canOcr={!!pdf.current || !!archivePdf}
+              language={language}
               range={range}
               onRange={setRange}
               onFile={onFile}
@@ -244,7 +276,7 @@ export function Studio() {
                 abort.current?.abort();
                 pdf.current = null;
                 setBook(null);
-                setQuality(null);
+                setArchivePdf(null);
                 setJob({ state: "idle" });
               }}
             />

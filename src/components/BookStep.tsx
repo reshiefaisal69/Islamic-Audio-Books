@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Book, TextQuality } from "@/lib/book/types";
+import type { Language } from "@/lib/tts/types";
 import styles from "./studio.module.css";
 
 export type BookTab = "upload" | "archive" | "paste";
@@ -12,12 +13,13 @@ interface Props {
   busy: string | null;
   error: string | null;
   canOcr: boolean;
+  language: Language;
   range: { from: number; to: number };
   onRange: (range: { from: number; to: number }) => void;
   onFile: (file: File) => void;
   onArchive: (url: string) => void;
   onPaste: (text: string) => void;
-  onOcr: () => void;
+  onOcr: (language: Language) => void;
   onClear: () => void;
 }
 
@@ -179,13 +181,30 @@ function Status({ busy, error }: { busy: string | null; error: string | null }) 
   );
 }
 
-function BookSummary({ book, quality, busy, error, canOcr, range, onRange, onOcr, onClear }: Props & { book: Book }) {
+function problem(quality: TextQuality, language: Language): string {
+  if (quality === "scanned") return "Most pages are pictures of text, so there is nothing to read aloud yet.";
+  return language === "ur"
+    ? "This text isn’t in Urdu letters. The book was probably made with an old Urdu font such as InPage or Jameel Noori, which stores letters as symbols, so a narrator would read out nonsense."
+    : "The text in this book comes out as symbols, so a narrator would read out nonsense.";
+}
+
+function BookSummary({
+  book,
+  quality,
+  busy,
+  error,
+  canOcr,
+  language,
+  range,
+  onRange,
+  onOcr,
+  onClear,
+}: Props & { book: Book }) {
   const preview = book.pages.slice(range.from - 1, range.to).join("\n").trim().slice(0, 700);
   const multiPage = book.pages.length > 1;
   const pageCount = book.source === "paste" ? "Pasted text" : `${book.pages.length} ${book.pages.length === 1 ? "page" : "pages"}`;
-  const ocrLabel =
-    range.from === range.to ? `Read page ${range.from} with OCR` : `Read pages ${range.from} to ${range.to} with OCR`;
-  const dir = book.language === "ur" ? "rtl" : "ltr";
+  const ocrLabel = range.from === range.to ? `page ${range.from}` : `pages ${range.from} to ${range.to}`;
+  const dir = book.language === "ur" && quality === "good" ? "rtl" : "ltr";
 
   return (
     <div className={styles.summary}>
@@ -213,32 +232,27 @@ function BookSummary({ book, quality, busy, error, canOcr, range, onRange, onOcr
 
       {quality && quality !== "good" && (
         <div className={styles.notice} role="status">
-          <p>
-            {quality === "scanned"
-              ? "Most pages are pictures of text, so there is nothing to read aloud yet."
-              : "The text in this PDF uses an old font encoding and comes out as symbols."}
-          </p>
+          <p>{problem(quality, language)}</p>
           {canOcr ? (
             <>
-              <p>OCR can read the words off the pages. Set the book’s language in step 2 first.</p>
-              <button type="button" className={styles.buttonSecondary} onClick={onOcr} disabled={!!busy}>
-                {ocrLabel}
-              </button>
+              <p>
+                OCR can read the words off the page images instead. Each page takes a few seconds, so try a few pages
+                first. Which language is the book in?
+              </p>
+              <OcrButtons label={ocrLabel} busy={!!busy} current={language} onOcr={onOcr} />
             </>
           ) : (
-            <p>Download the PDF from archive.org and upload it here, and OCR can read its pages.</p>
+            <p>Upload the book as a PDF, and OCR can read its pages.</p>
           )}
         </div>
       )}
 
       {quality === "good" && canOcr && (
-        <p className={styles.fieldHint}>
-          Text below looks wrong or out of order?
-          <button type="button" className={styles.linkButton} onClick={onOcr} disabled={!!busy}>
-            {ocrLabel}
-          </button>
-          instead.
-        </p>
+        <details className={styles.ocrAgain}>
+          <summary>Text below looks wrong or out of order?</summary>
+          <p className={styles.fieldHint}>Read the page images with OCR instead. Which language is the book in?</p>
+          <OcrButtons label={ocrLabel} busy={!!busy} current={language} onOcr={onOcr} />
+        </details>
       )}
 
       {multiPage && (
@@ -272,7 +286,7 @@ function BookSummary({ book, quality, busy, error, canOcr, range, onRange, onOcr
       {preview && (
         <figure className={styles.preview}>
           <figcaption className={styles.fieldLabel}>How the text begins</figcaption>
-          <p dir={dir} lang={book.language} className={styles.previewText}>
+          <p dir={dir} lang={quality === "good" ? book.language : undefined} className={styles.previewText}>
             {preview}
             {preview.length >= 700 && "…"}
           </p>
@@ -280,6 +294,35 @@ function BookSummary({ book, quality, busy, error, canOcr, range, onRange, onOcr
       )}
 
       <Status busy={busy} error={error} />
+    </div>
+  );
+}
+
+function OcrButtons({
+  label,
+  busy,
+  current,
+  onOcr,
+}: {
+  label: string;
+  busy: boolean;
+  current: Language;
+  onOcr: (language: Language) => void;
+}) {
+  const order: Language[] = current === "ur" ? ["ur", "en"] : ["en", "ur"];
+  return (
+    <div className={styles.ocrButtons}>
+      {order.map((l, i) => (
+        <button
+          key={l}
+          type="button"
+          className={i === 0 ? styles.buttonSecondary : styles.buttonQuiet}
+          onClick={() => onOcr(l)}
+          disabled={busy}
+        >
+          {l === "ur" ? `Read ${label} as Urdu` : `Read ${label} as English`}
+        </button>
+      ))}
     </div>
   );
 }

@@ -61,6 +61,22 @@ export function chooseTextSource(files: ArchiveFile[]): TextSource | null {
   return null;
 }
 
+/** The item's PDF, for reading page images with OCR when its text is unusable. */
+export function choosePdf(files: ArchiveFile[]): ArchiveFile | null {
+  const pdfs = files.filter((f) => !isPrivate(f) && f.name.toLowerCase().endsWith(".pdf"));
+  if (pdfs.length === 0) return null;
+  const rank = (f: ArchiveFile) => (f.format === "Text PDF" ? 2 : f.format === "Image Container PDF" ? 1 : 0);
+  return [...pdfs].sort((a, b) => rank(b) - rank(a) || size(b) - size(a))[0];
+}
+
+/** archive.org's download address for one file of an item. */
+export function downloadUrl(identifier: string, fileName: string): string {
+  return `https://archive.org/download/${encodeURIComponent(identifier)}/${fileName
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")}`;
+}
+
 /** True when the item has files, but only for borrowing (archive.org's lending library). */
 export function isLendingOnly(files: ArchiveFile[]): boolean {
   const books = files.filter((f) => /\.(pdf|txt|epub)$/i.test(f.name));

@@ -1,10 +1,12 @@
 import "server-only";
 import { extractText, getDocumentProxy } from "unpdf";
-import { assessQuality, cleanPage } from "../book/clean";
+import { assessQuality, cleanPage, guessLanguage } from "../book/clean";
 import type { Book, TextQuality } from "../book/types";
 import { detectLanguage } from "../text/language";
 import {
+  choosePdf,
   chooseTextSource,
+  downloadUrl,
   firstString,
   isLendingOnly,
   languageFromMetadata,
@@ -26,7 +28,7 @@ function isArchiveHost(url: URL): boolean {
 }
 
 /** Fetches a file, following redirects only while they stay on archive.org. */
-async function archiveFetch(url: string): Promise<Response> {
+export async function archiveFetch(url: string): Promise<Response> {
   let current = new URL(url);
   for (let hop = 0; hop < 6; hop++) {
     if (!isArchiveHost(current)) {
@@ -53,7 +55,17 @@ async function download(url: string, limit: number): Promise<Uint8Array> {
   return bytes;
 }
 
-export async function fetchArchiveBook(identifier: string): Promise<{ book: Book; quality: TextQuality }> {
+export interface ArchivePdf {
+  /** Direct archive.org address, for the browser to try first. */
+  url: string;
+  /** Same file through this app's server, for when the browser can't fetch archive.org directly. */
+  proxyUrl: string;
+  sizeBytes: number;
+}
+
+export async function fetchArchiveBook(
+  identifier: string,
+): Promise<{ book: Book; quality: TextQuality; pdf: ArchivePdf | null }> {
   const metaRes = await archiveFetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`);
   if (!metaRes.ok) throw new ArchiveError(`archive.org returned ${metaRes.status} for this item.`, 502);
   const meta = (await metaRes.json()) as ArchiveMetadata;
@@ -70,10 +82,7 @@ export async function fetchArchiveBook(identifier: string): Promise<{ book: Book
     );
   }
 
-  const fileUrl = `https://archive.org/download/${encodeURIComponent(identifier)}/${source.file.name
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/")}`;
+  const fileUrl = downloadUrl(identifier, source.file.name);
 
   let pages: string[];
   if (source.kind === "text") {
@@ -89,13 +98,23 @@ export async function fetchArchiveBook(identifier: string): Promise<{ book: Book
   }
 
   const title = firstString(meta.metadata.title)?.trim() || identifier;
-  const joined = pages.join("\n");
+  const statedLanguage = languageFromMetadata(meta.metadata.language);
+  const language = statedLanguage ?? guessLanguage(pages, detectLanguage(pages.join("\n")));
   const book: Book = {
     title,
     source: "archive",
     pages,
-    language: languageFromMetadata(meta.metadata.language) ?? detectLanguage(joined),
+    language,
     sourceUrl: `https://archive.org/details/${identifier}`,
   };
-  return { book, quality: assessQuality(pages) };
+
+  const pdfFile = choosePdf(files);
+  const pdf = pdfFile
+    ? {
+        url: downloadUrl(identifier, pdfFile.name),
+        proxyUrl: `/api/archive/file?id=${encodeURIComponent(identifier)}&name=${encodeURIComponent(pdfFile.name)}`,
+        sizeBytes: Number(pdfFile.size ?? 0),
+      }
+    : null;
+  return { book, quality: assessQuality(pages, statedLanguage), pdf };
 }

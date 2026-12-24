@@ -10,5 +10,5 @@
 
 ## Outside the tree
 
-- Environment variables set on the host (Vercel or elsewhere): `TTS_PROVIDER`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_TTS_API_KEY`, `MAX_CHARS_PER_REQUEST`. Listed in `.env.example`.
+- Environment variables set on the host (Vercel or elsewhere): `TTS_PROVIDER`, `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `GOOGLE_TTS_API_KEY`, `GOOGLE_VISION_API_KEY`, `MAX_CHARS_PER_REQUEST`. Listed in `.env.example`.
 - archive.org's metadata API (`https://archive.org/metadata/<id>`) and its file naming (`*_djvu.txt`).
