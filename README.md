@@ -40,12 +40,17 @@ Leave `TTS_PROVIDER` empty to pick automatically: Azure if its key is set, then 
 
 ### OCR quality
 
-| `GOOGLE_VISION_API_KEY` | OCR | Urdu Nastaliq | Cost |
-|---|---|---|---|
-| empty (default) | Tesseract, in the browser | Readable but with mistakes: in a test page about 1 word in 5 had a misplaced space or wrong letter | free |
-| set | Google Cloud Vision, through `/api/ocr` | Much better on Nastaliq | first 1,000 pages a month free, then $1.50 per 1,000 |
+The app uses the first reader whose key is set:
 
-Enable the Cloud Vision API on the Google Cloud project for that key. It can be the same key as `GOOGLE_TTS_API_KEY`.
+| Key | OCR | Urdu Nastaliq | Cost |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Gemini, through `/api/ocr` | Reads Nastaliq and Arabic verse well | Free tier with daily limits; on the free tier Google may use what you send to improve its products |
+| `GOOGLE_VISION_API_KEY` | Google Cloud Vision, through `/api/ocr` | Good on Nastaliq | First 1,000 pages a month free, then $1.50 per 1,000 |
+| neither (default) | Tesseract, in the browser | Readable but with mistakes: in a test page about 1 word in 5 had a misplaced space or wrong letter | Free |
+
+**Gemini:** create a key in Google AI Studio (aistudio.google.com, Get API key) and add it as `GEMINI_API_KEY` in Vercel under Settings, Environment Variables, then redeploy. `GEMINI_MODEL` picks the model (default `gemini-3.8-flash`). When the free tier's per-minute limit is reached, the app waits and tries the page again, up to five times.
+
+**Cloud Vision:** enable the Cloud Vision API on the Google Cloud project for that key. It can be the same key as `GOOGLE_TTS_API_KEY`.
 
 ## Library
 

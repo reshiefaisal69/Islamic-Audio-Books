@@ -1,8 +1,10 @@
-// Browser-only: reads the words off scanned pages with Tesseract.
-// The engine and its English and Urdu data are served from /ocr (see _tools/copy-ocr-assets.mjs).
+// Browser-only: reads the words off scanned pages, either with Tesseract in the browser
+// (engine and data served from /ocr, see _tools/copy-ocr-assets.mjs) or through /api/ocr
+// (Gemini or Google Cloud Vision).
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import type { Language } from "../tts/types";
 import { renderPage } from "../pdf/client";
+import type { Language } from "../tts/types";
+import type { OcrEngine } from "./engine";
 
 const TESSERACT_LANG: Record<Language, string> = { en: "eng", ur: "urd" };
 
@@ -10,9 +12,11 @@ export interface OcrProgress {
   page: number;
   done: number;
   total: number;
+  /** Set while waiting out a rate limit before trying the page again. */
+  waitingSeconds?: number;
 }
 
-export type OcrEngine = "browser" | "google-vision";
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function ocrPages(
   pdf: PDFDocumentProxy,
@@ -21,12 +25,30 @@ export async function ocrPages(
   onProgress: (p: OcrProgress) => void,
   engine: OcrEngine = "browser",
 ): Promise<Map<number, string>> {
-  return engine === "google-vision"
-    ? cloudOcr(pdf, pageNumbers, language, onProgress)
-    : browserOcr(pdf, pageNumbers, language, onProgress);
+  return engine === "browser"
+    ? browserOcr(pdf, pageNumbers, language, onProgress)
+    : cloudOcr(pdf, pageNumbers, language, onProgress);
 }
 
-/** Sends each page image to /api/ocr (Google Cloud Vision). */
+/** Sends one page to /api/ocr, waiting and retrying when the service's rate limit is hit. */
+async function readPageInCloud(image: string, language: Language, onWait: (seconds: number) => void): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch("/api/ocr", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image, language }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { text?: string; error?: string; retryable?: boolean };
+    if (res.ok) return body.text ?? "";
+    if (!body.retryable || attempt >= 6) throw new Error(body.error ?? `cloud OCR returned ${res.status}`);
+    // Free tiers allow a few pages a minute: back off 10, 20, 40, 60, 60 seconds.
+    const seconds = Math.min(60, 10 * 2 ** (attempt - 1));
+    onWait(seconds);
+    await wait(seconds * 1000);
+  }
+}
+
+/** Sends each page image to /api/ocr (Gemini or Google Cloud Vision). */
 async function cloudOcr(
   pdf: PDFDocumentProxy,
   pageNumbers: number[],
@@ -39,14 +61,10 @@ async function cloudOcr(
     const canvas = await renderPage(pdf, n, 2.5);
     const image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
     canvas.width = canvas.height = 0;
-    const res = await fetch("/api/ocr", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image, language }),
-    });
-    const body = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
-    if (!res.ok) throw new Error(body.error ?? `cloud OCR returned ${res.status}`);
-    results.set(n, body.text ?? "");
+    const text = await readPageInCloud(image, language, (seconds) =>
+      onProgress({ page: n, done: i, total: pageNumbers.length, waitingSeconds: seconds }),
+    );
+    results.set(n, text);
   }
   onProgress({ page: pageNumbers.at(-1) ?? 0, done: results.size, total: pageNumbers.length });
   return results;

@@ -77,3 +77,45 @@ describe("googleVisionOcr", () => {
     await expect(googleVisionOcr("aGk=", "ur", "key")).rejects.toThrow(/Cloud Vision API is enabled/);
   });
 });
+
+describe("geminiOcr", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends the page with a transcription prompt and returns only the text", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        candidates: [{ content: { parts: [{ text: "thinking…", thought: true }, { text: "صبر آدھا ایمان ہے\n" }] } }],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { geminiOcr } = await import("@/lib/ocr/gemini");
+    expect(await geminiOcr("aGk=", "ur", "key", "gemini-test")).toBe("صبر آدھا ایمان ہے");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/models/gemini-test:generateContent");
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("key");
+    const sent = JSON.parse(init.body as string);
+    expect(sent.contents[0].parts[0].text).toMatch(/Do not translate/);
+    expect(sent.contents[0].parts[1].inline_data.mime_type).toBe("image/jpeg");
+  });
+
+  it("marks the free-tier limit so the browser waits and retries", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
+    const { geminiOcr } = await import("@/lib/ocr/gemini");
+    await expect(geminiOcr("aGk=", "ur", "key")).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("explains an unknown model", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const { geminiOcr } = await import("@/lib/ocr/gemini");
+    await expect(geminiOcr("aGk=", "ur", "key", "gemini-old")).rejects.toThrow(/GEMINI_MODEL/);
+  });
+});
+
+describe("ocrEngine", () => {
+  it("prefers Gemini, then Cloud Vision, else the browser", async () => {
+    const { ocrEngine } = await import("@/lib/ocr/engine");
+    expect(ocrEngine({ GEMINI_API_KEY: "g", GOOGLE_VISION_API_KEY: "v" })).toBe("gemini");
+    expect(ocrEngine({ GOOGLE_VISION_API_KEY: "v" })).toBe("google-vision");
+    expect(ocrEngine({})).toBe("browser");
+  });
+});

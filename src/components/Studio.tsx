@@ -9,6 +9,7 @@ import { synthesizeBook, synthesizeChunk } from "@/lib/audio/synthesize-book";
 import { chunkText } from "@/lib/text/chunk";
 import { detectLanguage, estimateMinutes } from "@/lib/text/language";
 import type { LibraryStatus } from "@/lib/library/types";
+import type { OcrEngine } from "@/lib/ocr/engine";
 import type { Language, Pace } from "@/lib/tts/types";
 import { BookStep } from "./BookStep";
 import { ListenStep, type Job } from "./ListenStep";
@@ -26,7 +27,7 @@ interface Catalog {
   provider: { id: string; label: string };
   narrators: NarratorOption[];
   maxChunkChars: Record<Language, number>;
-  ocr: "browser" | "google-vision";
+  ocr: OcrEngine;
   library: LibraryStatus;
 }
 
@@ -176,8 +177,14 @@ export function Studio() {
       setBookBusy("Getting the OCR reader ready…");
       const { ocrPages } = await import("@/lib/ocr/client");
       const numbers = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-      const results = await ocrPages(pdf.current, numbers, ocrLanguage, ({ page, done, total }) =>
-        setBookBusy(done < total ? `Reading page ${page} with OCR (${done + 1} of ${total})…` : "Finishing OCR…"),
+      const results = await ocrPages(pdf.current, numbers, ocrLanguage, ({ page, done, total, waitingSeconds }) =>
+        setBookBusy(
+          waitingSeconds
+            ? `The page reader is busy, so page ${page} will be tried again in ${waitingSeconds} seconds…`
+            : done < total
+              ? `Reading page ${page} with OCR (${done + 1} of ${total})…`
+              : "Finishing OCR…",
+        ),
         catalog?.ocr ?? "browser",
       );
       const updated = pages.map((p, i) => (results.has(i + 1) ? cleanPage(results.get(i + 1)!) : p));
