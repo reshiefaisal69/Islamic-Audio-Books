@@ -8,6 +8,7 @@ import { audioFileName, joinMp3 } from "@/lib/audio/mp3";
 import { synthesizeBook, synthesizeChunk } from "@/lib/audio/synthesize-book";
 import { chunkText } from "@/lib/text/chunk";
 import { detectLanguage, estimateMinutes } from "@/lib/text/language";
+import type { LibraryStatus } from "@/lib/library/types";
 import type { Language, Pace } from "@/lib/tts/types";
 import { BookStep } from "./BookStep";
 import { ListenStep, type Job } from "./ListenStep";
@@ -26,6 +27,7 @@ interface Catalog {
   narrators: NarratorOption[];
   maxChunkChars: Record<Language, number>;
   ocr: "browser" | "google-vision";
+  library: LibraryStatus;
 }
 
 const SAMPLE: Record<Language, string> = {
@@ -237,7 +239,13 @@ export function Studio() {
         controller.signal,
       );
       const blob = new Blob([joinMp3(parts) as BlobPart], { type: "audio/mpeg" });
-      setJob({ state: "done", url: URL.createObjectURL(blob), fileName: audioFileName(book.title), total: chunks.length });
+      setJob({
+        state: "done",
+        url: URL.createObjectURL(blob),
+        fileName: audioFileName(book.title),
+        total: chunks.length,
+        audio: blob,
+      });
     } catch (e) {
       if (isAbort(e)) setJob({ state: "idle" });
       else
@@ -250,13 +258,33 @@ export function Studio() {
     }
   }, [book, chunks, narratorId, pace]);
 
+  const onSave = useCallback(
+    async (audio: Blob, title: string, onProgress: (pct: number) => void) => {
+      if (!catalog || !book) return;
+      const { saveToLibrary } = await import("@/lib/library/client");
+      await saveToLibrary(
+        catalog.library.mode,
+        {
+          audio,
+          title,
+          language,
+          narrator: catalog.narrators.find((n) => n.id === narratorId)?.name ?? narratorId,
+          sourceUrl: book.sourceUrl,
+        },
+        onProgress,
+      );
+    },
+    [catalog, book, language, narratorId],
+  );
+
   const running = job.state === "running";
   const ready = !!book && quality === "good" && chunks.length > 0 && !!narratorId && !bookBusy;
 
   return (
     <>
-      <Masthead />
+      <Masthead current="studio" />
       <main className={styles.main}>
+        <h1 className="visually-hidden">Make an audiobook</h1>
         <div className={styles.folio}>
           <div className={styles.steps}>
             <BookStep
@@ -297,7 +325,14 @@ export function Studio() {
               onCreate={onCreate}
             />
           </div>
-          <ListenStep job={job} onCancel={() => abort.current?.abort()} onRetry={onCreate} />
+          <ListenStep
+            job={job}
+            library={catalog?.library ?? null}
+            defaultTitle={book?.title ?? ""}
+            onCancel={() => abort.current?.abort()}
+            onRetry={onCreate}
+            onSave={onSave}
+          />
         </div>
         <footer className={styles.footer}>
           {catalog && (

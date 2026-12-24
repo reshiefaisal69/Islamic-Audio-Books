@@ -4,7 +4,7 @@ Every card is markdown with YAML frontmatter.
 
 ```yaml
 type: object | process   # nothing else
-cluster: book | narration | audio   # objects only
+cluster: book | narration | audio | library   # objects only
 source: [src/...]        # files the card describes
 ```
 

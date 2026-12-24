@@ -5,6 +5,7 @@ Turn a book into a narrated audiobook, in English or Urdu.
 1. **Choose a book:** upload a PDF, paste an archive.org link, or paste text.
 2. **Choose a narrator:** pick the language, a male narrator from the list and a pace, and hear a sample.
 3. **Listen:** the app narrates the book piece by piece, then gives you a player and an MP3 download.
+4. **Save:** keep the audiobook in the app's library, where anyone using the app can browse, play and download it.
 
 Scanned PDFs (pictures of pages) are read with OCR in the browser, for English and Urdu.
 
@@ -46,9 +47,35 @@ Leave `TTS_PROVIDER` empty to pick automatically: Azure if its key is set, then 
 
 Enable the Cloud Vision API on the Google Cloud project for that key. It can be the same key as `GOOGLE_TTS_API_KEY`.
 
+## Library
+
+Saved audiobooks are listed at `/library`, newest first, with a language filter and title search.
+
+- **On Vercel:** in the project, open Storage, create a Blob store and connect it. Vercel adds `BLOB_READ_WRITE_TOKEN` and the library turns on. The browser uploads each MP3 straight to the store, so large audiobooks work.
+- **In development:** without a Blob token, audiobooks are saved under `data/library` (git-ignored).
+- **Limiting it later:** set `LIBRARY_SAVING=closed` to stop new saves while keeping the library open, or `LIBRARY_ENABLED=false` to turn it off.
+
+Vercel's free Hobby plan includes 1 GB of Blob storage and 10 GB of downloads a month. That's about 45 hours of audio at this app's 48 kbit/s. If a Hobby account goes over a limit, Vercel switches off Blob for 30 days rather than charging, so watch usage in the Vercel dashboard as the collection grows.
+
+## Deploying
+
+`.github/workflows/ci-cd.yml` runs on every pull request and every push to `main`:
+
+1. **Checks:** typecheck, unit tests, link check and a production build.
+2. **Deploy:** if the checks pass, a preview deploy for each pull request and a production deploy for each push to `main`.
+
+`vercel.json` turns off Vercel's own Git deploys so only checked code goes live. To connect it, once:
+
+1. Create a project for this repo on Vercel, and add the environment variables you need (see `.env.example`) under Settings, Environment Variables.
+2. Create a token at vercel.com/account/tokens.
+3. Find the project's IDs: run `npx vercel link` in the repo, then open `.vercel/project.json` for `orgId` and `projectId`.
+4. In GitHub, under Settings, Secrets and variables, Actions, add `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+Until those secrets exist, the checks still run and the deploy job says it skipped.
+
 ## Before you deploy publicly
 
-`/api/synthesize` spends your voice-service quota for anyone who can reach it. Put the app behind a login or your host's password protection before sharing the link, and keep keys in the host's environment variables, never in the repo.
+`/api/synthesize` spends your voice-service quota for anyone who can reach it, and while `LIBRARY_SAVING` is open anyone can add audiobooks to the library. Put the app behind a login or your host's password protection before sharing the link, and keep keys in the host's environment variables, never in the repo.
 
 On Vercel, request bodies are capped at 4.5 MB, which is why PDFs are read in the browser.
 
@@ -66,6 +93,8 @@ src/lib/archive/    archive.org links and files
 src/lib/text/       chunking and language detection
 src/lib/tts/        voice-service interface, providers and narrators
 src/lib/audio/      driving narration and joining MP3 pieces
+src/lib/library/    saving audiobooks and listing the library
+.github/workflows/  checks and Vercel deploys
 map/                ICM system map: cards for each part and what a change touches
 _tools/             OCR asset copier and link checker
 tests/              unit tests (npm test)

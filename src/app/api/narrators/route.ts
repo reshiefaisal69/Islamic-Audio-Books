@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { libraryStatus } from "@/lib/library/store";
 import { resolveProvider } from "@/lib/tts/registry";
 
 export const runtime = "nodejs";
@@ -13,6 +14,7 @@ export async function GET() {
       maxChunkChars: { en: provider.maxChunkChars("en"), ur: provider.maxChunkChars("ur") },
       // Which OCR reads scanned pages: Google Cloud Vision when its key is set, otherwise Tesseract in the browser.
       ocr: process.env.GOOGLE_VISION_API_KEY?.trim() ? "google-vision" : "browser",
+      library: libraryStatus(),
     });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

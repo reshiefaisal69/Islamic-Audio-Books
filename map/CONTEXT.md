@@ -14,6 +14,7 @@ and a second entry file would hold the same table twice.
 | book | [book](objects/book/book.md) | The text being narrated and its quality verdict |
 | narration | [tts-provider](objects/narration/tts-provider.md), [narrator](objects/narration/narrator.md) | Voice services and the voices they offer |
 | audio | [audiobook](objects/audio/audiobook.md) | Chunks of text and the MP3 they become |
+| library | [saved-audiobook](objects/library/saved-audiobook.md) | Finished audiobooks kept in the app |
 
 ## Processes
 

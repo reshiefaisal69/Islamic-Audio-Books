@@ -7,6 +7,7 @@ The whole app is one pipeline with three stops, matching the three steps on scre
 | 1. Read the book | Get text out of a PDF, an archive.org item or pasted text; run OCR on scanned pages | Browser (PDF, OCR), server (archive.org) | `src/lib/pdf/`, `src/lib/ocr/`, `src/lib/archive/`, `src/lib/book/` | [read-book](map/processes/read-book.md) |
 | 2. Choose a narrator | Pick language, narrator and pace from the active voice service | Browser, with `GET /api/narrators` | `src/lib/tts/`, `src/components/NarrationStep.tsx` | [narrator](map/objects/narration/narrator.md) |
 | 3. Narrate | Split text into chunks, send each to `POST /api/synthesize`, join the MP3 pieces | Browser drives, server calls the voice service | `src/lib/text/chunk.ts`, `src/lib/audio/` | [make-audiobook](map/processes/make-audiobook.md) |
+| 4. Save (optional) | Upload the MP3 to Vercel Blob and add it to the library index; browse at `/library` | Browser uploads, server records | `src/lib/library/` | [saved-audiobook](map/objects/library/saved-audiobook.md) |
 
 ## Checks
 
